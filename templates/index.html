@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }}</title>
+  <meta
+    name="description"
+    content="CovidCare is an AI-powered educational COVID-19 health assistant built with Flask, LangChain, and Groq."
+  />
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/covidcare-logo.svg') }}" />
+
+  <!-- Clean modern typography with safe system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Mobile backdrop when sidebar drawer is open -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- ========================= SIDEBAR ========================= -->
+    <aside class="sidebar" id="sidebar" aria-label="CovidCare navigation sidebar">
+      <!-- Brand header -->
+      <div class="sidebar-header">
+        <div class="brand" id="brandHome" role="button" tabindex="0" title="Back to CovidCare home">
+          <img
+            src="{{ url_for('static', filename='images/covidcare-logo.svg') }}"
+            alt="CovidCare logo"
+            class="brand-logo"
+          />
+          <div class="brand-text">
+            <span class="brand-name">CovidCare</span>
+            <span class="brand-subtitle">Health Assistant</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="icon-btn mobile-close-btn"
+          id="closeSidebarBtn"
+          aria-label="Close sidebar"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- New Chat Button -->
+      <div class="sidebar-action-wrap">
+        <button type="button" class="btn-new-chat" id="newChatBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>New Chat</span>
+        </button>
+      </div>
+
+      <!-- Scrollable sidebar controls -->
+      <div class="sidebar-scroll">
+        <!-- User Category Selector -->
+        <section class="sidebar-section" aria-labelledby="categoryLabel">
+          <div class="section-heading" id="categoryLabel">User Category</div>
+          <div class="mode-selector" role="radiogroup" aria-label="Select response style by age group">
+            <button
+              type="button"
+              class="mode-btn active"
+              data-mode="adult"
+              role="radio"
+              aria-checked="true"
+            >
+              <span class="mode-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </span>
+              <span class="mode-label">Adult</span>
+            </button>
+
+            <button
+              type="button"
+              class="mode-btn"
+              data-mode="elderly"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="mode-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                </svg>
+              </span>
+              <span class="mode-label">Elderly</span>
+            </button>
+
+            <button
+              type="button"
+              class="mode-btn"
+              data-mode="child"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="mode-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                  <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.6" />
+                  <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.6" />
+                </svg>
+              </span>
+              <span class="mode-label">Child</span>
+            </button>
+          </div>
+          <p class="mode-hint" id="modeHint">Detailed explanations with medical terms clarified.</p>
+        </section>
+
+        <!-- Memory Toggle Switch -->
+        <section class="sidebar-section">
+          <div class="memory-card">
+            <div class="memory-meta">
+              <div class="memory-title-row">
+                <span class="memory-title">Conversation Memory</span>
+                <span class="memory-badge on" id="memoryBadge">ON</span>
+              </div>
+              <p class="memory-desc" id="memoryDesc">Remembers earlier messages in this chat.</p>
+            </div>
+            <label class="switch" aria-label="Toggle conversation memory">
+              <input type="checkbox" id="memoryToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Conversation History -->
+        <section class="sidebar-section history-section" aria-labelledby="historyLabel">
+          <div class="section-heading-row">
+            <span class="section-heading" id="historyLabel">Conversation History</span>
+            <span class="history-count" id="historyCount">0</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="history-empty" id="historyEmpty">
+              Your conversations will appear here once you ask a question.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sidebar Footer Actions & Disclaimer -->
+      <div class="sidebar-footer">
+        <div class="footer-actions">
+          <button type="button" class="sidebar-footer-btn danger" id="clearChatBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+            <span>Clear Chat</span>
+          </button>
+          <button type="button" class="sidebar-footer-btn" id="aboutBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4M12 8h.01" />
+            </svg>
+            <span>About</span>
+          </button>
+        </div>
+
+        <div class="disclaimer-card" role="note" aria-label="Medical disclaimer">
+          <div class="disclaimer-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 9v4M12 17h.01" />
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            </svg>
+            <span>Medical Disclaimer</span>
+          </div>
+          <p class="disclaimer-text">{{ disclaimer }}</p>
+          <div class="emergency-pill">
+            India Emergency: <strong>{{ emergency_number }}</strong>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ========================= MAIN AREA ========================= -->
+    <div class="main-area">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="icon-btn mobile-menu-btn"
+            id="openSidebarBtn"
+            aria-label="Open sidebar"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div class="topbar-title-group">
+            <h1 class="topbar-chat-title" id="chatTitle">New Conversation</h1>
+            <div class="topbar-status" id="backendStatus">
+              <span class="status-dot {{ 'ready' if api_configured else 'warning' }}" id="statusDot"></span>
+              <span id="statusText">{{ 'AI Ready' if api_configured else 'API Key Needed' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <span class="pill-chip mode-chip" id="activeModeChip">Adult Mode</span>
+          <span class="pill-chip memory-chip on" id="activeMemoryChip">Memory ON</span>
+          <button
+            type="button"
+            class="icon-btn topbar-new-btn"
+            id="topbarNewChatBtn"
+            title="Start new conversation"
+            aria-label="Start new conversation"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Non-blocking API setup banner (shown only if GROQ_API_KEY is missing) -->
+      <div class="setup-banner {{ '' if not api_configured else 'hidden' }}" id="setupBanner" role="alert">
+        <div class="setup-banner-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+          </svg>
+        </div>
+        <div class="setup-banner-body">
+          <strong>Setup needed to chat:</strong> Add your real <code>GROQ_API_KEY</code> inside
+          <code>CovidCare/.env</code>, then restart <code>python app.py</code>.
+        </div>
+        <button type="button" class="banner-close-btn" id="dismissSetupBanner" aria-label="Dismiss banner">
+          &times;
+        </button>
+      </div>
+
+      <!-- Main Scrollable Viewport (Dashboard OR Chat Messages) -->
+      <main class="chat-viewport" id="chatViewport">
+        <!-- WELCOME DASHBOARD -->
+        <section class="dashboard" id="dashboardView" aria-label="CovidCare welcome dashboard">
+          <div class="hero-card">
+            <div class="hero-badge">
+              <span class="hero-badge-dot"></span>
+              <span>AI-Powered COVID-19 Education</span>
+            </div>
+            <h2 class="hero-title">Your Personal AI Health Assistant</h2>
+            <p class="hero-subtitle">
+              Understand COVID-19 with simple, clear and helpful information.
+            </p>
+            <div class="hero-mode-note" id="heroModeNote">
+              Currently answering in <strong>Adult Mode</strong> — detailed explanations with medical terms clarified.
+            </div>
+          </div>
+
+          <!-- Three Feature Cards -->
+          <div class="feature-grid">
+            <button
+              type="button"
+              class="feature-card"
+              data-prompt="What are the common symptoms of COVID-19, and which warning signs need urgent care?"
+            >
+              <div class="feature-icon teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+              </div>
+              <h3>Symptoms</h3>
+              <p>Learn about common, mild, and urgent warning signs to watch for safely.</p>
+            </button>
+
+            <button
+              type="button"
+              class="feature-card"
+              data-prompt="When should someone get tested for COVID-19 and what are general isolation steps?"
+            >
+              <div class="feature-icon blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 3h6v7l4 9a2 2 0 0 1-1.8 3H6.8A2 2 0 0 1 5 19l4-9V3z" />
+                  <path d="M7.5 15h9" />
+                </svg>
+              </div>
+              <h3>Testing &amp; Isolation</h3>
+              <p>Understand when to test, how tests work, and general ways to protect others at home.</p>
+            </button>
+
+            <button
+              type="button"
+              class="feature-card"
+              data-prompt="What are the best everyday prevention and safety steps against COVID-19?"
+            >
+              <div class="feature-icon gradient">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+              </div>
+              <h3>Prevention &amp; Safety</h3>
+              <p>Explore practical hygiene, masks, ventilation, and healthy daily habits.</p>
+            </button>
+          </div>
+
+          <!-- Suggested Questions -->
+          <div class="suggestions-block">
+            <div class="suggestions-label">Suggested Questions</div>
+            <div class="suggestions-grid" id="suggestedQuestions">
+              {% for question in suggested_questions %}
+              <button type="button" class="suggestion-chip" data-question="{{ question }}">
+                <span class="suggestion-text">{{ question }}</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+        <!-- ACTIVE CHAT MESSAGES -->
+        <section class="messages-container hidden" id="messagesContainer" aria-live="polite" aria-label="Chat messages"></section>
+
+        <!-- Floating Scroll-to-Bottom Button -->
+        <button
+          type="button"
+          class="scroll-bottom-btn hidden"
+          id="scrollBottomBtn"
+          aria-label="Scroll to latest message"
+          title="Scroll to bottom"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      </main>
+
+      <!-- Bottom Input Composer -->
+      <footer class="composer-wrap">
+        <form class="composer-form" id="chatForm" novalidate>
+          <div class="composer-box">
+            <textarea
+              id="messageInput"
+              rows="1"
+              maxlength="2000"
+              placeholder="Ask a COVID-19 health question… (Enter to send, Shift+Enter for new line)"
+              aria-label="Type your health question"
+            ></textarea>
+            <div class="composer-actions">
+              <button
+                type="button"
+                class="stop-btn hidden"
+                id="stopBtn"
+                title="Stop generating"
+                aria-label="Stop generating response"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="6" width="12" height="12" rx="2.5" />
+                </svg>
+                <span>Stop</span>
+              </button>
+              <button
+                type="submit"
+                class="send-btn"
+                id="sendBtn"
+                title="Send message"
+                aria-label="Send message"
+                disabled
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="composer-footer-note">
+            <span>Educational information only — not a medical diagnosis. In an emergency in India, call <strong>{{ emergency_number }}</strong>.</span>
+            <span class="char-counter" id="charCounter">0 / 2000</span>
+          </div>
+        </form>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ========================= ABOUT MODAL ========================= -->
+  <div class="modal-overlay hidden" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-brand">
+          <img
+            src="{{ url_for('static', filename='images/covidcare-logo.svg') }}"
+            alt="CovidCare logo"
+            class="modal-logo"
+          />
+          <div>
+            <h2 id="aboutModalTitle">About CovidCare</h2>
+            <p class="modal-subtitle" id="aboutVersion">Health Assistant</p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="closeAboutBtn" aria-label="Close about modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="aboutModalBody">
+        <p id="aboutDescription">
+          An AI-powered educational COVID-19 health information assistant built with Python, Flask, LangChain, and Groq.
+        </p>
+
+        <div class="about-grid">
+          <div class="about-item">
+            <span class="about-label">Active Model</span>
+            <strong id="aboutModel">{{ model_name }}</strong>
+          </div>
+          <div class="about-item">
+            <span class="about-label">Emergency Helpline (India)</span>
+            <strong>{{ emergency_number }}</strong>
+          </div>
+        </div>
+
+        <div class="about-section-title">Technology Stack</div>
+        <div class="tech-tags" id="aboutTechTags">
+          <span>Python</span>
+          <span>Flask</span>
+          <span>LangChain</span>
+          <span>Groq API</span>
+          <span>SSE Streaming</span>
+          <span>HTML / CSS / JS</span>
+        </div>
+
+        <div class="about-disclaimer">
+          <strong>Medical Disclaimer:</strong>
+          <span id="aboutDisclaimer">{{ disclaimer }}</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="aboutOkBtn">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================= CLEAR CHAT MODAL ========================= -->
+  <div class="modal-overlay hidden" id="clearModal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <h2 id="clearModalTitle">Clear this chat?</h2>
+        <button type="button" class="icon-btn" id="closeClearBtn" aria-label="Close confirmation dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>
+          This will permanently delete the messages and conversation memory for this chat session.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="cancelClearBtn">Cancel</button>
+        <button type="button" class="btn-danger" id="confirmClearBtn">Clear Chat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Initial server-provided configuration (no secrets!) -->
+  <script id="appConfig" type="application/json">
+    {
+      "apiConfigured": {{ api_configured | tojson }},
+      "disclaimer": {{ disclaimer | tojson }},
+      "emergencyNumber": {{ emergency_number | tojson }},
+      "modes": {{ modes | tojson }},
+      "modelName": {{ model_name | tojson }}
+    }
+  </script>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

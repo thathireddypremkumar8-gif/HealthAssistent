@@ -1,0 +1,10 @@
+# Web Framework
+Flask>=3.1.0
+Flask-CORS>=5.0.0
+
+# Environment Configuration
+python-dotenv>=1.0.1
+
+# Generative AI (LangChain + Groq)
+langchain-core>=0.3.0
+langchain-groq>=0.2.0
